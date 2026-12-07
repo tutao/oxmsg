@@ -8,5 +8,6 @@ import "../lib/helpers/rtf_compressor.spec.js"
 import "../lib/utils/time.spec.js"
 import "../lib/utils/utils.spec.js"
 import "../lib/attachments.spec.js"
+import "../lib/email.spec.js"
 
 o.run()

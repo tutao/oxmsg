@@ -53,6 +53,8 @@ export class Email extends Message {
     bodyRtfCompressed: boolean | null = null
     private _sentOn: Date | null = null
     private _receivedOn: Date | null = null // was: DateTime
+    private _createdOn: Date | null = null
+    private _modifiedOn: Date | null = null
 
 
     /**
@@ -83,6 +85,8 @@ export class Email extends Message {
         this._bodyText = ""
         this._sentOn = null
         this._receivedOn = null
+        this._createdOn = null
+        this._modifiedOn = null
     }
 
     sender(address: string, displayName?: string): Email {
@@ -160,6 +164,16 @@ export class Email extends Message {
 
     receivedOn(when: Date | null): Email {
         this._receivedOn = when
+        return this
+    }
+
+    createdOn(when: Date | null): Email {
+        this._createdOn = when
+        return this
+    }
+
+    modifiedOn(when: Date | null): Email {
+        this._modifiedOn = when
         return this
     }
 
@@ -304,14 +318,17 @@ export class Email extends Message {
             this._topLevelProperties.addProperty(PropertyTags.PR_MSG_EDITOR_FORMAT, this.messageEditorFormat)
         }
 
-        if (this._sentOn == null) this._sentOn = new Date()
+        const utcNow = new Date()
 
         if (this._receivedOn != null) {
             this._topLevelProperties.addDateProperty(PropertyTags.PR_MESSAGE_DELIVERY_TIME, this._receivedOn)
         }
 
-        // was SentOn.Value.ToUniversalTime()
-        this._topLevelProperties.addDateProperty(PropertyTags.PR_CLIENT_SUBMIT_TIME, this._sentOn)
+        if (!this.draft) {
+            if (this._sentOn == null) this._sentOn = utcNow
+            // was SentOn.Value.ToUniversalTime()
+            this._topLevelProperties.addDateProperty(PropertyTags.PR_CLIENT_SUBMIT_TIME, this._sentOn)
+        }
 
         this._topLevelProperties.addProperty(
             PropertyTags.PR_ACCESS,
@@ -336,11 +353,9 @@ export class Email extends Message {
         // http://stackoverflow.com/questions/11860540/does-outlook-embed-a-messageid-or-equivalent-in-its-email-elements
         // propertiesStream.AddProperty(PropertyTags.PR_CONVERSATION_INDEX, Subject)
         // TODO: Change modification time when this message is opened and only modified
-        const utcNow = new Date()
+        this._topLevelProperties.addDateProperty(PropertyTags.PR_CREATION_TIME, this._createdOn ?? utcNow)
 
-        this._topLevelProperties.addDateProperty(PropertyTags.PR_CREATION_TIME, utcNow)
-
-        this._topLevelProperties.addDateProperty(PropertyTags.PR_LAST_MODIFICATION_TIME, utcNow)
+        this._topLevelProperties.addDateProperty(PropertyTags.PR_LAST_MODIFICATION_TIME, this._modifiedOn ?? utcNow)
 
         this._topLevelProperties.addProperty(PropertyTags.PR_PRIORITY, this.priority)
 
